@@ -1,5 +1,5 @@
 /* ===========================================================================
-   木子工作台 — NEO / 01
+   个人工作台 — NEO / 01
    Editorial neo-brutalism skin. This file intentionally sits after the
    classic stylesheet so the data and interaction layer remain untouched.
    ========================================================================== */
@@ -593,6 +593,7 @@
 .neo-shell select,
 .neo-shell .date-control input,
 .neo-shell .preferences select,
+.neo-shell .preferences input[type="text"],
 .neo-shell .sets-table input {
   border: var(--neo-line);
   border-radius: 2px;
@@ -605,6 +606,7 @@
 .neo-shell select:focus,
 .neo-shell .date-control input:focus,
 .neo-shell .preferences select:focus,
+.neo-shell .preferences input[type="text"]:focus,
 .neo-shell .sets-table input:focus {
   outline: 3px solid var(--neo-accent);
   outline-offset: 1px;
@@ -612,6 +614,8 @@
   box-shadow: none;
 }
 .neo-shell input[type="checkbox"] { accent-color: var(--neo-accent); }
+.neo-shell .form-group { border: var(--neo-line); border-radius: 2px; }
+.neo-shell .form-group > legend { color: var(--neo-ink); }
 
 /* Sections, states and overlays ----------------------------------------- */
 

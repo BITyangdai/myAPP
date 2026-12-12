@@ -1,5 +1,5 @@
 /* ============================================================================
-   木子工作台 — macOS Liquid Glass 设计系统
+   个人工作台 — macOS Liquid Glass 设计系统
    1. 设计令牌 / 2. 模块色场 / 3. 基础 / 4. 环境背景 / 5. 玻璃材质
    6. 外壳 / 7. 排版 / 8. 控件 / 9. 面板 / 10. 各模块 / 11. 弹层 / 12. 状态
    13. 无障碍与降级 / 14. 响应式
@@ -939,7 +939,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* 输入 */
 .date-control { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 11px; }
-.date-control input, .preferences select, .sets-table input {
+.date-control input, .preferences select, .preferences input[type="text"], .sets-table input {
   height: 32px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
@@ -949,7 +949,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-size: 11.5px;
   transition: border-color var(--motion-control) ease, box-shadow var(--motion-control) ease;
 }
-.date-control input:focus, .preferences select:focus, .sets-table input:focus {
+.date-control input:focus, .preferences select:focus, .preferences input[type="text"]:focus, .sets-table input:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -1727,6 +1727,7 @@ input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px;
 .preferences small { color: var(--text-soft); font-size: 10.5px; }
 .preferences .dashboard-options { margin: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--border); }
 .preferences > :last-child { border-bottom: 0; }
+.legacy-actions { display: flex; justify-content: flex-end; padding-top: 10px; }
 .dashboard-options legend { display: grid; gap: 3px; margin-bottom: 10px; padding: 0; }
 .dashboard-options > div { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .dashboard-options label { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--text-soft); cursor: pointer; }
@@ -1768,6 +1769,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px;
 
 .entity-form { padding: 18px 22px 0; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 14px; }
+.form-group { margin: 0 0 16px; padding: 10px 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-inset); }
+.form-group > legend { padding: 0 8px; color: var(--text-soft); font-size: 10.5px; font-weight: 620; letter-spacing: .06em; }
+.form-group .form-grid { gap: 12px 14px; }
 .form-field { display: grid; align-content: start; gap: 6px; }
 .form-field-wide { grid-column: 1 / -1; }
 .form-field > span { display: flex; justify-content: space-between; gap: 8px; color: var(--text-soft); font-size: 11px; font-weight: 580; }

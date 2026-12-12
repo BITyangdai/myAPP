@@ -8,9 +8,10 @@ import { formatBytes, formatDateTime } from "../utils";
 import { Badge, Button, ConfirmDialog, EmptyState, ErrorState, PageHeader, Section, Skeleton } from "../components/ui";
 import { ModuleArtwork } from "../components/ModuleArtwork";
 import { normalizeAppearance } from "../appearance";
+import { resolveWorkspaceName, resolveWorkspaceTagline, workspaceNameDefaults } from "../branding";
+import { dashboardModuleOptions, resolveDashboardModules } from "../features/dashboardModules";
 
-const collectionLabels: Record<string, string> = { planItems: "今日计划", quickMemos: "快速备忘", mediaContents: "自媒体", devProjects: "开发项目", devMilestones: "里程碑", devWorkItems: "开发工作项", devLogs: "开发日志", clients: "客户", consultingProjects: "咨询项目", consultingInteractions: "沟通记录", consultingDeliverables: "交付物", consultingFollowups: "咨询跟进", consultingTimeEntries: "咨询时长", workoutTemplates: "训练模板", workoutTemplateExercises: "模板动作", workouts: "训练记录", workoutExercises: "训练动作", workoutSets: "训练组", bodyMetrics: "身体数据", nutritionTargets: "营养目标", foods: "常用食物", meals: "餐食", mealItems: "餐食明细", entertainmentItems: "游戏娱乐", playSessions: "游玩记录" };
-const dashboardOptions = [{ value: "media", label: "自媒体" }, { value: "development", label: "开发工作" }, { value: "consulting", label: "咨询工作" }, { value: "fitness", label: "健身计划" }, { value: "diet", label: "饮食计划" }, { value: "entertainment", label: "游戏娱乐" }];
+const collectionLabels: Record<string, string> = { planItems: "今日计划", quickMemos: "快速备忘", mediaContents: "历史自媒体数据", schoolLessons: "学校工作", devProjects: "开发项目", devMilestones: "里程碑", devWorkItems: "开发工作项", devLogs: "开发日志", clients: "客户", consultingProjects: "咨询项目", consultingInteractions: "沟通记录", consultingDeliverables: "交付物", consultingFollowups: "咨询跟进", consultingTimeEntries: "咨询时长", workoutTemplates: "训练模板", workoutTemplateExercises: "模板动作", workouts: "训练记录", workoutExercises: "训练动作", workoutSets: "训练组", bodyMetrics: "身体数据", nutritionTargets: "营养目标", foods: "常用食物", meals: "餐食", mealItems: "餐食明细", entertainmentItems: "游戏娱乐", playSessions: "游玩记录" };
 
 export function SettingsPage() {
   const { data, run } = useWorkspace();
@@ -20,6 +21,8 @@ export function SettingsPage() {
   const [restoreId, setRestoreId] = useState<string | null>(null);
   const [permanent, setPermanent] = useState<{ collection: CollectionName; id: string; title: string } | null>(null);
   const [dashboardModules, setDashboardModules] = useState<string[] | null>(null);
+  const [legacyOpen, setLegacyOpen] = useState(false);
+  const [clearLegacyOpen, setClearLegacyOpen] = useState(false);
   const saveSetting = (key: string, value: any) => run(() => api.saveSettings({ [key]: value }));
   useEffect(() => { setDashboardModules(null); }, [data.settings.dashboardModules]);
   const createBackup = async () => { setBusy("backup"); try { await run(() => api.createBackup("手动备份", false)); } finally { setBusy(""); } };
@@ -29,7 +32,9 @@ export function SettingsPage() {
   const status = system.data!;
   const selectedBackup = backups.data?.find((backup) => backup.id === restoreId);
   const appearance = normalizeAppearance(data.settings.appearance);
-  const persistedModules = Array.isArray(data.settings.dashboardModules) ? data.settings.dashboardModules : dashboardOptions.map((option) => option.value);
+  const workspaceName = resolveWorkspaceName(data.settings);
+  const workspaceTagline = resolveWorkspaceTagline(data.settings);
+  const persistedModules = resolveDashboardModules(data.settings.dashboardModules) ?? dashboardModuleOptions.map((option) => option.value);
   const visibleModules = dashboardModules ?? persistedModules;
   const toggleDashboardModule = (module: string, checked: boolean) => {
     const next = checked ? Array.from(new Set([...visibleModules, module])) : visibleModules.filter((value: string) => value !== module);
@@ -50,17 +55,32 @@ export function SettingsPage() {
       </div>
       <Section title="使用偏好" description="设置会保存在主数据文件中">
         <div className="preferences">
+          <label><div><strong>工作台名称</strong><small>显示在侧边栏、浏览器标签和安全退出提示上</small></div><input key={`workspace-name-${workspaceName}`} type="text" maxLength={workspaceNameDefaults.maxLength} defaultValue={workspaceName} placeholder={workspaceNameDefaults.name} aria-label="工作台名称" onBlur={(event) => { const next = event.target.value.trim().slice(0, workspaceNameDefaults.maxLength); if (next === workspaceName) return; void saveSetting("workspaceName", next || workspaceNameDefaults.name); }} /></label>
+          <label><div><strong>工作台副标题</strong><small>显示在工作台名称下方的一句话说明</small></div><input key={`workspace-tagline-${workspaceTagline}`} type="text" maxLength={workspaceNameDefaults.maxLength} defaultValue={workspaceTagline} placeholder={workspaceNameDefaults.tagline} aria-label="工作台副标题" onBlur={(event) => { const next = event.target.value.trim().slice(0, workspaceNameDefaults.maxLength); if (next === workspaceTagline) return; void saveSetting("workspaceTagline", next || workspaceNameDefaults.tagline); }} /></label>
           <div><div><strong>界面风格</strong><small>功能和数据保持一致，只改变视觉系统</small></div><div className="appearance-toggle style-toggle" role="group" aria-label="界面风格"><button className={appearance === "liquid" ? "active" : ""} aria-label="Liquid Glass" aria-pressed={appearance === "liquid"} onClick={() => void saveSetting("appearance", "liquid")}><span><Stack size={17} /><strong>Liquid Glass</strong></span><small>环境色、透明材质与柔和层次</small></button><button className={appearance === "notebook" ? "active" : ""} aria-label="Notion 笔记" aria-pressed={appearance === "notebook"} onClick={() => void saveSetting("appearance", "notebook")}><span><Notebook size={17} /><strong>Notion 笔记</strong></span><small>紧凑画布、纯平表面与低饱和标记</small></button><button className={appearance === "neo" ? "active" : ""} aria-label="Neo-Brutalism" aria-pressed={appearance === "neo"} onClick={() => void saveSetting("appearance", "neo")}><span><SquaresFour size={17} /><strong>Neo-Brutalism</strong></span><small>多色印刷、硬边框与机械反馈</small></button></div></div>
           <div><div><strong>界面主题</strong><small>选择适合长时间使用的明暗风格</small></div><div className="theme-toggle" role="group" aria-label="界面主题"><button className={(data.settings.theme ?? "light") === "light" ? "active" : ""} aria-pressed={(data.settings.theme ?? "light") === "light"} onClick={() => void saveSetting("theme", "light")}><Sun size={16} />浅色</button><button className={data.settings.theme === "dark" ? "active" : ""} aria-pressed={data.settings.theme === "dark"} onClick={() => void saveSetting("theme", "dark")}><Moon size={16} />深色</button></div></div>
           <label><div><strong>每周起始日</strong><small>影响今日计划的本周视图</small></div><select value={data.settings.weekStart ?? "monday"} onChange={(event) => void saveSetting("weekStart", event.target.value)}><option value="monday">星期一</option><option value="sunday">星期日</option></select></label>
           <label><div><strong>日期格式</strong><small>用于列表和时间线</small></div><select value={data.settings.dateFormat ?? "zh-CN"} onChange={(event) => void saveSetting("dateFormat", event.target.value)}><option value="zh-CN">中文日期</option><option value="iso">YYYY-MM-DD</option></select></label>
-          <fieldset className="dashboard-options"><legend><strong>首页模块摘要</strong><small>选择首页底部需要显示的模块</small></legend><div>{dashboardOptions.map((option) => <label key={option.value}><input type="checkbox" checked={visibleModules.includes(option.value)} onChange={(event) => toggleDashboardModule(option.value, event.target.checked)} />{option.label}</label>)}</div></fieldset>
+          <fieldset className="dashboard-options"><legend><strong>首页模块摘要</strong><small>选择首页底部需要显示的模块</small></legend><div>{dashboardModuleOptions.map((option) => <label key={option.value}><input type="checkbox" checked={visibleModules.includes(option.value)} onChange={(event) => toggleDashboardModule(option.value, event.target.checked)} />{option.label}</label>)}</div></fieldset>
         </div>
+      </Section>
+      <Section
+        title="历史自媒体数据"
+        description="旧「自媒体」模块的记录完整保留，不再出现在导航与搜索中"
+        action={<Button variant="secondary" size="sm" onClick={() => setLegacyOpen((value) => !value)}>{legacyOpen ? "收起列表" : `查看 ${data.mediaContents.length} 条`}</Button>}
+      >
+        {data.mediaContents.length === 0 ? <p className="quiet-line">没有历史自媒体数据。</p> : (
+          <>
+            {legacyOpen ? <div className="trash-list">{data.mediaContents.map((item) => <article key={item.id}><Archive size={18} /><div><strong>{item.title}</strong><small>{item.published_at ? `已发布于 ${formatDateTime(item.published_at)}` : "未发布"} · 更新于 {formatDateTime(item.updated_at)}</small></div><Button variant="ghost" size="sm" className="danger-text" onClick={() => void run(() => api.remove("mediaContents", item.id))}>删除</Button></article>)}</div> : null}
+            <div className="legacy-actions"><Button variant="ghost" size="sm" className="danger-text" onClick={() => setClearLegacyOpen(true)}>清空全部历史数据</Button></div>
+          </>
+        )}
       </Section>
       <Section title="回收站" description="删除记录先进入这里，永久删除需要再次确认">
         {data.trash.length ? <div className="trash-list">{data.trash.map((item) => <article key={item.id}><Trash size={18} /><div><strong>{item.display_title}</strong><small>{collectionLabels[item.collection] || item.collection} · 删除于 {formatDateTime(item.deleted_at)}</small></div><Button variant="ghost" size="sm" onClick={() => void run(() => api.restore(item.collection as CollectionName, item.entity_id))}><ArrowCounterClockwise size={15} />恢复</Button><Button variant="ghost" size="sm" className="danger-text" onClick={() => setPermanent({ collection: item.collection as CollectionName, id: item.entity_id, title: item.display_title })}>永久删除</Button></article>)}</div> : <p className="quiet-line">回收站是空的。</p>}
       </Section>
       <ConfirmDialog open={Boolean(restoreId)} title="恢复这份备份？" description={selectedBackup ? `${selectedBackup.label || selectedBackup.filename} · ${formatDateTime(selectedBackup.createdAt)} · ${formatBytes(selectedBackup.size)}。恢复前会先为当前数据创建安全备份。` : "恢复前会先为当前数据创建安全备份。"} confirmLabel="创建安全备份并恢复" onClose={() => setRestoreId(null)} onConfirm={async () => { if (!restoreId) return; setBusy("restore"); try { await api.restoreBackup(restoreId); window.location.reload(); } finally { setBusy(""); } }} />
+      <ConfirmDialog open={clearLegacyOpen} title="清空历史自媒体数据？" description={`${data.mediaContents.length} 条记录会先移动到回收站，需要时仍然可以恢复。`} confirmLabel="清空" danger onClose={() => setClearLegacyOpen(false)} onConfirm={async () => { for (const item of data.mediaContents) await run(() => api.remove("mediaContents", item.id)); }} />
       <ConfirmDialog open={Boolean(permanent)} title="永久删除这条记录？" description={`“${permanent?.title ?? "记录"}”将无法从回收站恢复。`} confirmLabel="永久删除" danger onClose={() => setPermanent(null)} onConfirm={async () => { if (permanent) await run(() => api.permanentDelete(permanent.collection, permanent.id)); }} />
     </div>
   );

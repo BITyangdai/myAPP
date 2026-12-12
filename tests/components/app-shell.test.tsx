@@ -5,13 +5,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/App";
 import { useWorkspace, WorkspaceProvider } from "../../src/WorkspaceContext";
 
-const collections = ["planItems", "quickMemos", "mediaContents", "devProjects", "devMilestones", "devWorkItems", "devLogs", "clients", "consultingProjects", "consultingInteractions", "consultingDeliverables", "consultingFollowups", "consultingTimeEntries", "workoutTemplates", "workoutTemplateExercises", "workouts", "workoutExercises", "workoutSets", "bodyMetrics", "nutritionTargets", "foods", "meals", "mealItems", "entertainmentItems", "playSessions"];
+const collections = ["planItems", "quickMemos", "mediaContents", "schoolLessons", "devProjects", "devMilestones", "devWorkItems", "devLogs", "clients", "consultingProjects", "consultingInteractions", "consultingDeliverables", "consultingFollowups", "consultingTimeEntries", "workoutTemplates", "workoutTemplateExercises", "workouts", "workoutExercises", "workoutSets", "bodyMetrics", "nutritionTargets", "foods", "meals", "mealItems", "entertainmentItems", "playSessions"];
 
-function mockApi(theme = "light", backupStatus: Record<string, any> | null = null, appearance?: unknown) {
+function mockApi(theme = "light", backupStatus: Record<string, any> | null = null, appearance?: unknown, extraSettings: Record<string, any> = {}) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     let data: any = null;
-    if (url.startsWith("/api/state")) data = { ...Object.fromEntries(collections.map((name) => [name, []])), settings: { theme, ...(appearance === undefined ? {} : { appearance }) }, trash: [] };
+    if (url.startsWith("/api/state")) data = { ...Object.fromEntries(collections.map((name) => [name, []])), settings: { theme, ...(appearance === undefined ? {} : { appearance }), ...extraSettings }, trash: [] };
     else if (url.startsWith("/api/dashboard")) data = { date: "2026-08-02", overview: { completed: 0, total: 0, progress: 0, scheduledMinutes: 0 }, timeline: [], unscheduled: [], attention: [], summaries: { media: [], development: [], consulting: [], fitness: [], diet: [], entertainment: [] } };
     else if (url.startsWith("/api/system/status")) data = { latestBackup: null, backupStatus };
     else if (url.startsWith("/api/system/save")) data = { savedAt: "2026-08-02T12:00:00.000Z", database: "ok", dataFile: "/tmp/app.sqlite" };
@@ -31,19 +31,44 @@ function renderApp() {
   return render(<QueryClientProvider client={client}><WorkspaceProvider><App /></WorkspaceProvider></QueryClientProvider>);
 }
 
-afterEach(() => { vi.unstubAllGlobals(); document.documentElement.removeAttribute("data-theme"); document.documentElement.removeAttribute("data-appearance"); window.history.pushState({}, "", "/"); });
+afterEach(() => { vi.unstubAllGlobals(); document.documentElement.removeAttribute("data-theme"); document.documentElement.removeAttribute("data-appearance"); document.title = "个人工作台"; window.history.pushState({}, "", "/"); });
 
 describe("application shell", () => {
   it("renders all nine requested navigation destinations", async () => {
     mockApi();
     const { container } = renderApp();
-    for (const label of ["首页总览", "今日计划", "自媒体", "开发工作", "咨询工作", "健身计划", "饮食计划", "游戏娱乐", "数据与设置"]) {
+    for (const label of ["首页总览", "今日计划", "学校工作", "开发工作", "咨询工作", "健身计划", "饮食计划", "游戏娱乐", "数据与设置"]) {
       expect(await screen.findByRole("link", { name: label })).toBeInTheDocument();
     }
+    expect(screen.getByRole("link", { name: "学校工作" })).toHaveAttribute("href", "/school");
+    expect(screen.queryByRole("link", { name: "自媒体" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /搜索所有内容/ })).toBeInTheDocument();
     expect(screen.getByText("仅保存在这台电脑")).toBeInTheDocument();
     expect(container.querySelector(".brand-mark img")).toHaveAttribute("src", "/assets/brand/muzi-mark.svg");
     expect(container.querySelector(".brand-mark")).toHaveTextContent("");
+  });
+
+  it("renders the default personal workspace branding", async () => {
+    mockApi();
+    renderApp();
+    expect(await screen.findByText("个人工作台")).toBeInTheDocument();
+    expect(screen.getByText("本地个人空间")).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("个人工作台"));
+  });
+
+  it("applies a customized workspace name and tagline from settings", async () => {
+    mockApi("light", null, undefined, { workspaceName: "李老师的工作台", workspaceTagline: "高一英语备课与上课" });
+    renderApp();
+    expect(await screen.findByText("李老师的工作台")).toBeInTheDocument();
+    expect(screen.getByText("高一英语备课与上课")).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("李老师的工作台"));
+  });
+
+  it("falls back to the default name when the customized value is blank", async () => {
+    mockApi("light", null, undefined, { workspaceName: "   ", workspaceTagline: "" });
+    renderApp();
+    expect(await screen.findByText("个人工作台")).toBeInTheDocument();
+    expect(screen.getByText("本地个人空间")).toBeInTheDocument();
   });
 
   it("applies the persisted theme to the document", async () => {
@@ -113,7 +138,7 @@ describe("application shell", () => {
     const fetchMock = mockApi();
     renderApp();
     await userEvent.click(await screen.findByRole("button", { name: "保存并退出" }));
-    expect(await screen.findByText("数据已保存，木子工作台已安全退出")).toBeInTheDocument();
+    expect(await screen.findByText("数据已保存，个人工作台已安全退出")).toBeInTheDocument();
     const calls = fetchMock.mock.calls.map(([input]) => String(input));
     expect(calls).toContain("/api/system/save");
     expect(calls).toContain("/api/system/save-and-exit");

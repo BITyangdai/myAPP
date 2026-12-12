@@ -7,9 +7,10 @@ import { useWorkspace } from "../WorkspaceContext";
 import { localDate, formatDuration, formatDate, classNames } from "../utils";
 import { Badge, Button, EmptyState, ErrorState, PageHeader, Section, Skeleton } from "../components/ui";
 import { ModuleArtwork, type ModuleArtworkName } from "../components/ModuleArtwork";
+import { resolveDashboardModules } from "../features/dashboardModules";
 
 const summaryMeta: Record<string, { title: string; route: string; module: ModuleArtworkName; empty: string }> = {
-  media: { title: "自媒体", route: "/media", module: "media", empty: "暂无待发布内容" },
+  school: { title: "学校工作", route: "/school", module: "school", empty: "暂无待上课的备课" },
   development: { title: "开发工作", route: "/development", module: "development", empty: "暂无高优先级问题" },
   consulting: { title: "咨询工作", route: "/consulting", module: "consulting", empty: "暂无待跟进事项" },
   fitness: { title: "健身计划", route: "/fitness", module: "fitness", empty: "暂无近期训练" },
@@ -97,7 +98,7 @@ export function DashboardPage() {
         </aside>
       </div>
       <Section title="各模块摘要" description="只展示近期真正需要留意的内容">
-        <div className="summary-grid">{Object.entries(summaryMeta).filter(([key]) => !Array.isArray(data.settings.dashboardModules) || data.settings.dashboardModules.includes(key)).map(([key, meta]) => {
+        <div className="summary-grid">{Object.entries(summaryMeta).filter(([key]) => { const modules = resolveDashboardModules(data.settings.dashboardModules); return !modules || modules.includes(key); }).map(([key, meta]) => {
           const items = value.summaries[key] ?? [];
           return <button className="summary-tile" data-module={key} key={key} onClick={() => navigate(meta.route)}><div className="summary-top"><ModuleArtwork module={meta.module} loading="lazy" /><span>{meta.title}</span><ArrowRight size={16} /></div>{items.length ? <><strong>{items[0].title || items[0].name || items[0].content}</strong><small>{items.length > 1 ? `另外还有 ${items.length - 1} 项` : "查看详情"}</small></> : <small>{meta.empty}</small>}</button>;
         })}</div>
@@ -106,7 +107,7 @@ export function DashboardPage() {
   );
 }
 
-const sourceRoutes: Record<string, string> = { media: "/media", development: "/development", consulting: "/consulting", fitness: "/fitness", diet: "/diet", entertainment: "/entertainment" };
+const sourceRoutes: Record<string, string> = { school: "/school", media: "/school", development: "/development", consulting: "/consulting", fitness: "/fitness", diet: "/diet", entertainment: "/entertainment" };
 
 function PlanRow({ item, onComplete, onOpenSource }: { item: Record<string, any>; onComplete: () => Promise<any>; onOpenSource?: () => void }) {
   const done = item.status === "done";

@@ -21,7 +21,16 @@ export const collectionDefinitions = {
     module: "media",
     required: ["title"],
     fields: ["title", "platform", "content_format", "stage", "planned_publish_at", "published_at", "copy_text", "asset_path", "publish_url", "views", "likes", "comments", "archived_at"],
-    search: ["title", "platform", "copy_text"],
+    // 历史自媒体数据保留但不再参与全局搜索（PRD 5.8 / D5）。
+    search: [],
+  },
+  schoolLessons: {
+    table: "school_lessons",
+    title: "title",
+    module: "school",
+    required: ["title"],
+    fields: ["title", "grade", "class_name", "textbook", "unit", "lesson_type", "lesson_hours", "stage", "planned_date", "taught_date", "objectives", "key_points", "procedure_text", "board_design", "homework", "materials_path", "class_notes", "attendance", "reflection", "archived_at"],
+    search: ["title", "unit", "textbook", "objectives", "key_points", "reflection"],
   },
   devProjects: {
     table: "dev_projects",
@@ -209,6 +218,7 @@ export function isCollectionName(value: string): value is CollectionName {
 
 export const sourceCollectionByType: Record<string, CollectionName> = {
   media_content: "mediaContents",
+  school_lesson: "schoolLessons",
   dev_work_item: "devWorkItems",
   consulting_deliverable: "consultingDeliverables",
   consulting_followup: "consultingFollowups",

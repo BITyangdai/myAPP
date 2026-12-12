@@ -1,11 +1,11 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { AppLayout } from "./components/Layout";
 import { ErrorState, Skeleton } from "./components/ui";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((module) => ({ default: module.DashboardPage })));
 const TodayPage = lazy(() => import("./pages/TodayPage").then((module) => ({ default: module.TodayPage })));
-const MediaPage = lazy(() => import("./pages/MediaPage").then((module) => ({ default: module.MediaPage })));
+const SchoolPage = lazy(() => import("./pages/SchoolPage").then((module) => ({ default: module.SchoolPage })));
 const DevelopmentPage = lazy(() => import("./pages/DevelopmentPage").then((module) => ({ default: module.DevelopmentPage })));
 const ConsultingPage = lazy(() => import("./pages/ConsultingPage").then((module) => ({ default: module.ConsultingPage })));
 const FitnessPage = lazy(() => import("./pages/FitnessPage").then((module) => ({ default: module.FitnessPage })));
@@ -25,7 +25,9 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <LazyPage><DashboardPage /></LazyPage> },
       { path: "today", element: <LazyPage><TodayPage /></LazyPage> },
-      { path: "media", element: <LazyPage><MediaPage /></LazyPage> },
+      { path: "school", element: <LazyPage><SchoolPage /></LazyPage> },
+      // 旧地址不返回 404：老书签自动进入新的学校工作模块。
+      { path: "media", element: <Navigate to="/school" replace /> },
       { path: "development", element: <LazyPage><DevelopmentPage /></LazyPage> },
       { path: "consulting", element: <LazyPage><ConsultingPage /></LazyPage> },
       { path: "fitness", element: <LazyPage><FitnessPage /></LazyPage> },

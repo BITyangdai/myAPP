@@ -43,7 +43,7 @@ export function buildDashboard(store: AppStore, date: string): Record<string, an
       .map((item) => ({ ...item, attention_type: "workout", module: "fitness", title: item.name })),
   );
 
-  const media = store.list("mediaContents");
+  const schoolLessons = store.list("schoolLessons").filter((item) => !item.archived_at);
   const devItems = store.list("devWorkItems");
   const followups = store.list("consultingFollowups");
   const workouts = store.list("workouts");
@@ -62,7 +62,7 @@ export function buildDashboard(store: AppStore, date: string): Record<string, an
     unscheduled,
     attention: attention.slice(0, 12),
     summaries: {
-      media: media.filter((item) => ["producing", "ready"].includes(item.stage)).slice(0, 3),
+      school: schoolLessons.filter((item) => ["preparing", "ready"].includes(item.stage)).slice(0, 3),
       development: devItems.filter((item) => item.priority === "high" && item.status !== "done").slice(0, 3),
       consulting: followups.filter((item) => item.status !== "done").slice(0, 3),
       fitness: workouts.filter((item) => item.workout_date >= date).slice(0, 3),

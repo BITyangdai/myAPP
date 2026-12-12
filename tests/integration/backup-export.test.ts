@@ -70,14 +70,17 @@ describe("production backup, restore and export", () => {
     const { manager, store, backups } = setup("export");
     try {
       store.create("mediaContents", { title: "导出内容", stage: "idea" });
+      store.create("schoolLessons", { title: "导出备课", stage: "preparing", unit: "Unit 2" });
       store.create("entertainmentItems", { name: "导出游戏", status: "playing" });
       const result = await backups.exportAll();
       const zip = await JSZip.loadAsync(fs.readFileSync(result.path));
       expect(zip.file("manifest.json")).not.toBeNull();
       expect(zip.file("all-data.json")).not.toBeNull();
       expect(zip.file("csv/mediaContents.csv")).not.toBeNull();
+      expect(zip.file("csv/schoolLessons.csv")).not.toBeNull();
       const allData = JSON.parse(await zip.file("all-data.json")!.async("string"));
       expect(allData.mediaContents[0].title).toBe("导出内容");
+      expect(allData.schoolLessons[0]).toMatchObject({ title: "导出备课", unit: "Unit 2" });
       expect(allData.entertainmentItems[0].name).toBe("导出游戏");
     } finally {
       manager.close();

@@ -4,6 +4,7 @@ export type WorkspaceState = {
   planItems: Entity[];
   quickMemos: Entity[];
   mediaContents: Entity[];
+  schoolLessons: Entity[];
   devProjects: Entity[];
   devMilestones: Entity[];
   devWorkItems: Entity[];

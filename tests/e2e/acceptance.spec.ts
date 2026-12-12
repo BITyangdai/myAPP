@@ -18,7 +18,7 @@ test("opens locally, uses no external runtime resources, and reaches all nine pa
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "liquid");
   await expect(page.getByRole("heading", { name: /从重点开始/ })).toBeVisible();
   const destinations = [
-    ["首页总览", /从重点开始/], ["今日计划", "今日计划"], ["自媒体", "自媒体"], ["开发工作", "开发工作"],
+    ["首页总览", /从重点开始/], ["今日计划", "今日计划"], ["学校工作", "学校工作"], ["开发工作", "开发工作"],
     ["咨询工作", "咨询工作"], ["健身计划", "健身计划"], ["饮食计划", "饮食计划"], ["游戏娱乐", "游戏娱乐"], ["数据与设置", "数据与设置"],
   ] as const;
   for (const [link, heading] of destinations) {
@@ -26,8 +26,8 @@ test("opens locally, uses no external runtime resources, and reaches all nine pa
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   }
   await page.getByRole("link", { name: "首页总览" }).click();
-  await page.locator(".summary-tile").filter({ hasText: "自媒体" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "自媒体" })).toBeVisible();
+  await page.locator(".summary-tile").filter({ hasText: "学校工作" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "学校工作" })).toBeVisible();
   expect(externalRequests).toEqual([]);
 });
 
@@ -46,7 +46,7 @@ test("closing the browser page leaves the local service available for reuse", as
 test("keeps the Liquid Glass shell readable at both target desktop sizes", async ({ page }) => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1728, height: 1117 }]) {
     await page.setViewportSize(viewport);
-    for (const path of ["/", "/media", "/fitness", "/diet", "/settings"]) {
+    for (const path of ["/", "/school", "/fitness", "/diet", "/settings"]) {
       await page.goto(path);
       await expect(page.locator(".sidebar")).toBeVisible();
       await expect(page.locator(".topbar")).toBeVisible();
@@ -120,7 +120,7 @@ test("keeps one animated multicolor environment across modules without leaving t
   await page.goto("/development");
   await expect(page.locator(".app-shell")).toHaveAttribute("data-ambient", "chromatic");
   await expect(page.locator(".ambient-scene-chromatic.is-current")).toHaveCount(1);
-  await page.getByRole("link", { name: "自媒体" }).click();
+  await page.getByRole("link", { name: "学校工作" }).click();
   await expect(page.locator(".app-shell")).toHaveAttribute("data-ambient", "chromatic");
   await expect(page.locator(".ambient-scene-chromatic.is-current")).toHaveCount(1);
   await expect(page.locator(".ambient-environment__image.is-previous")).toHaveCount(0);
@@ -169,7 +169,7 @@ test("uses a distinct local AI-generated icon for every module in one consistent
 
 test("keeps Neo isolated, multicolor and overflow-free across all pages and target viewports", async ({ page, request }) => {
   test.setTimeout(120_000);
-  const pages = ["/", "/today", "/media", "/development", "/consulting", "/fitness", "/diet", "/entertainment", "/settings"];
+  const pages = ["/", "/today", "/school", "/development", "/consulting", "/fitness", "/diet", "/entertainment", "/settings"];
   const viewports = [
     { width: 1440, height: 900 },
     { width: 1728, height: 1117 },
@@ -250,7 +250,7 @@ test("keeps every module's primary business entry and safe-exit control availabl
   const routes = [
     ["/", "添加今日事项"],
     ["/today", "添加事项"],
-    ["/media", "记录内容"],
+    ["/school", "新增备课"],
     ["/development", "新建项目"],
     ["/consulting", "添加客户"],
     ["/fitness", "新建训练模板"],
@@ -383,44 +383,42 @@ test("creates, schedules, displays and completes a daily plan item", async ({ pa
   await expect(page.locator(".overview-strip")).toContainText("100");
 });
 
-test("creates media content and finds it through global search", async ({ page }) => {
-  await page.goto("/media");
-  await page.getByRole("button", { name: "记录内容" }).click();
-  await page.getByLabel(/内容标题/).fill("可搜索的内容灵感");
-  await page.getByLabel(/^平台/).fill("B站");
-  await page.getByLabel(/内容形式/).fill("视频");
-  await page.getByLabel(/制作阶段/).selectOption("producing");
+test("creates a lesson, finds it through global search and feeds the teaching statistics", async ({ page }) => {
+  await page.goto("/school");
+  await page.getByRole("button", { name: "新增备课" }).click();
+  await page.getByLabel(/课题/).fill("可搜索的备课课题");
+  await page.getByLabel(/^年级/).fill("高一");
+  await page.getByLabel(/^班级/).fill("3 班");
+  await page.getByLabel(/^阶段/).selectOption("preparing");
   await page.getByRole("button", { name: "保存", exact: true }).click();
-  await expect(page.getByText("可搜索的内容灵感")).toBeVisible();
+  await expect(page.getByText("可搜索的备课课题")).toBeVisible();
   await page.getByRole("button", { name: /搜索所有内容/ }).click();
   await page.getByPlaceholder("输入关键词").fill("可搜索");
-  await expect(page.getByRole("button", { name: "可搜索的内容灵感", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "可搜索的备课课题", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
-  const card = page.locator(".media-card").filter({ hasText: "可搜索的内容灵感" });
+  const card = page.locator(".media-card").filter({ hasText: "可搜索的备课课题" });
   await card.locator(".icon-button").click();
   await card.locator(".row-menu").getByRole("button", { name: "编辑详情", exact: true }).click();
   const editor = page.getByRole("dialog");
-  await editor.getByLabel(/制作阶段/).selectOption("published");
-  await editor.getByLabel(/实际发布日期/).fill("2026-08-02");
-  await editor.getByLabel(/播放或阅读/).fill("1387");
-  await editor.getByLabel(/^点赞/).fill("94");
-  await editor.getByLabel(/^评论/).fill("17");
+  await editor.getByLabel(/^阶段/).selectOption("reviewed");
+  await editor.getByLabel(/实际上课日期/).fill("2026-08-02");
+  await editor.getByLabel(/课后反思/).fill("课堂节奏偏快");
   await editor.getByRole("button", { name: "保存", exact: true }).click();
-  await expect(page.getByRole("img", { name: "发布后视频数据图表" })).toBeVisible();
-  await expect(page.getByText("1,387", { exact: true })).toBeVisible();
-  await expect(page.getByText("8.0%", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "近 8 周课时柱状图" })).toBeVisible();
+  await expect(page.locator(".media-analytics-summary")).toContainText("备课完成率");
+  await expect(page.locator(".media-kpis")).toContainText("待复盘");
 });
 
 test("keeps linked plan titles live and opens the source module", async ({ page, request }) => {
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-  const media = await create(request, "mediaContents", { title: "原始来源标题", stage: "producing" });
-  await create(request, "planItems", { title: "旧的副本标题", plan_date: today, source_module: "media", source_entity_type: "media_content", source_entity_id: media.id });
-  expect((await request.patch(`/api/collections/mediaContents/${media.id}`, { data: { title: "来源更新后的标题" } })).ok()).toBeTruthy();
+  const lesson = await create(request, "schoolLessons", { title: "原始来源标题", stage: "preparing" });
+  await create(request, "planItems", { title: "旧的副本标题", plan_date: today, source_module: "school", source_entity_type: "school_lesson", source_entity_id: lesson.id });
+  expect((await request.patch(`/api/collections/schoolLessons/${lesson.id}`, { data: { title: "来源更新后的标题" } })).ok()).toBeTruthy();
   await page.goto("/today");
   const row = page.locator(".plan-table-row").filter({ hasText: "来源更新后的标题" });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: /打开来源/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "自媒体" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "学校工作" })).toBeVisible();
 });
 
 test("auto-saves a quick memo across reload and converts it into today's plan", async ({ page }) => {
@@ -529,7 +527,7 @@ test("restores trash, persists appearance and theme, creates backup and download
 
   await page.getByRole("button", { name: "深色" }).click();
   await page.getByRole("button", { name: "Notion 笔记" }).click();
-  await page.getByLabel("自媒体").uncheck();
+  await page.getByLabel("学校工作").uncheck();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "notebook");
   await expect(page.locator(".notebook-environment")).toBeVisible();
@@ -537,7 +535,7 @@ test("restores trash, persists appearance and theme, creates backup and download
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "notebook");
-  await expect(page.getByLabel("自媒体")).not.toBeChecked();
+  await expect(page.getByLabel("学校工作")).not.toBeChecked();
 
   await page.getByRole("button", { name: "Neo-Brutalism" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "neo");
@@ -557,7 +555,7 @@ test("restores trash, persists appearance and theme, creates backup and download
   await expect(backupName).toHaveValue("浏览器验收备份");
 
   await page.getByRole("link", { name: "首页总览" }).click();
-  await expect(page.locator(".summary-tile").filter({ hasText: "自媒体" })).toHaveCount(0);
+  await expect(page.locator(".summary-tile").filter({ hasText: "学校工作" })).toHaveCount(0);
   await page.getByRole("link", { name: "数据与设置" }).click();
 
   const downloadPromise = page.waitForEvent("download");

@@ -4,6 +4,8 @@ export const moduleArtworkSources = {
   dashboard: "/assets/module-icons/dashboard-v1.webp",
   today: "/assets/module-icons/today-v1.webp",
   media: "/assets/module-icons/media-v1.webp",
+  // 学校工作沿用同一套视觉资源：独立教学图标尚未设计（PRD 5.3）。
+  school: "/assets/module-icons/media-v1.webp",
   development: "/assets/module-icons/development-v1.webp",
   consulting: "/assets/module-icons/consulting-v1.webp",
   fitness: "/assets/module-icons/fitness-v1.webp",

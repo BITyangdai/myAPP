@@ -9,6 +9,7 @@ import { api } from "../api";
 import { useWorkspace } from "../WorkspaceContext";
 import { formatDateTime, classNames } from "../utils";
 import { normalizeAppearance } from "../appearance";
+import { resolveWorkspaceName, resolveWorkspaceTagline } from "../branding";
 import { Button, IconButton, Modal, Skeleton, ErrorState, Badge } from "./ui";
 import { AmbientEnvironment, chooseAmbientScene } from "./AmbientEnvironment";
 import { ModuleArtwork, type ModuleArtworkName } from "./ModuleArtwork";
@@ -20,7 +21,7 @@ const groups = [
     { to: "/today", label: "今日计划", module: "today", tone: "cyan" },
   ] },
   { label: "工作", links: [
-    { to: "/media", label: "自媒体", module: "media", tone: "coral" },
+    { to: "/school", label: "学校工作", module: "school", tone: "coral" },
     { to: "/development", label: "开发工作", module: "development", tone: "teal" },
     { to: "/consulting", label: "咨询工作", module: "consulting", tone: "amber" },
   ] },
@@ -33,7 +34,7 @@ const groups = [
 ] satisfies Array<{ label: string; links: Array<{ to: string; label: string; module: ModuleArtworkName; tone: string }> }>;
 
 const collectionRoutes: Record<string, string> = {
-  planItems: "/today", mediaContents: "/media", devProjects: "/development", devMilestones: "/development",
+  planItems: "/today", schoolLessons: "/school", mediaContents: "/school", devProjects: "/development", devMilestones: "/development",
   devWorkItems: "/development", devLogs: "/development", clients: "/consulting", consultingProjects: "/consulting",
   consultingInteractions: "/consulting", consultingDeliverables: "/consulting", consultingFollowups: "/consulting",
   consultingTimeEntries: "/consulting", workoutTemplates: "/fitness", workouts: "/fitness", bodyMetrics: "/fitness",
@@ -44,7 +45,7 @@ const collectionRoutes: Record<string, string> = {
 const routeMeta: Record<string, { label: string; module: ModuleArtworkName; tone: string; index: string }> = {
   "/": { label: "首页总览", module: "dashboard", tone: "sky", index: "00" },
   "/today": { label: "今日计划", module: "today", tone: "cyan", index: "01" },
-  "/media": { label: "自媒体", module: "media", tone: "coral", index: "02" },
+  "/school": { label: "学校工作", module: "school", tone: "coral", index: "02" },
   "/development": { label: "开发工作", module: "development", tone: "teal", index: "03" },
   "/consulting": { label: "咨询工作", module: "consulting", tone: "amber", index: "04" },
   "/fitness": { label: "健身计划", module: "fitness", tone: "sage", index: "05" },
@@ -64,12 +65,20 @@ export function AppLayout() {
   const currentPage = routeMeta[location.pathname] ?? routeMeta["/"];
   const appearance = normalizeAppearance(data.settings.appearance);
   const theme = data.settings.theme === "dark" ? "dark" : "light";
+  const workspaceName = resolveWorkspaceName(data.settings);
+  const workspaceTagline = resolveWorkspaceTagline(data.settings);
   const ambientScene = chooseAmbientScene(currentPage.module, theme);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.appearance = appearance;
   }, [appearance, theme]);
+
+  // 工作台名称可自定义，浏览器标签要跟着走。
+  useEffect(() => {
+    if (exitState !== "idle") return;
+    document.title = workspaceName;
+  }, [workspaceName, exitState]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -126,7 +135,7 @@ export function AppLayout() {
       await saveNow();
       await api.saveAndExit();
       setExitState("done");
-      document.title = "木子工作台已安全退出";
+      document.title = `${workspaceName}已安全退出`;
     } catch {
       setExitState("error");
     }
@@ -142,7 +151,7 @@ export function AppLayout() {
       {appearance === "liquid" ? <AmbientEnvironment scene={ambientScene} /> : appearance === "notebook" ? <NotebookEnvironment /> : null}
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <aside className="sidebar glass-regular">
-        <div className="brand"><div className="brand-mark" aria-hidden="true"><img src={appearance === "neo" ? "/assets/neo/muzi-app-icon-brand.png" : "/assets/brand/muzi-mark.svg"} alt="" draggable={false} /></div><div className="brand-copy"><strong>木子工作台</strong><span>本地个人空间</span></div>{appearance === "neo" ? <span className="brand-edition">NEO / PERSONAL CONTROL DESK</span> : null}</div>
+        <div className="brand"><div className="brand-mark" aria-hidden="true"><img src={appearance === "neo" ? "/assets/neo/muzi-app-icon-brand.png" : "/assets/brand/muzi-mark.svg"} alt="" draggable={false} /></div><div className="brand-copy"><strong>{workspaceName}</strong><span>{workspaceTagline}</span></div>{appearance === "neo" ? <span className="brand-edition">NEO / PERSONAL CONTROL DESK</span> : null}</div>
         <Button className="quick-create" onClick={() => setQuickOpen(true)}><Plus size={18} />快速新增</Button>
         <nav aria-label="主导航">
           {groups.map((group) => (
@@ -180,7 +189,7 @@ export function AppLayout() {
       </div>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <QuickCreateModal open={quickOpen} onClose={() => setQuickOpen(false)} />
-      {exitState === "done" ? <ExitScreen /> : null}
+      {exitState === "done" ? <ExitScreen name={workspaceName} /> : null}
     </div>
   );
 }
@@ -193,8 +202,8 @@ function NotebookEnvironment() {
   return <div className="notebook-environment" aria-hidden="true" />;
 }
 
-function ExitScreen() {
-  return <div className="exit-screen" role="status"><div className="exit-card"><CheckCircle size={32} weight="fill" /><strong>数据已保存，木子工作台已安全退出</strong><p>现在可以关闭这个页面。下次双击启动图标，会重新启动并打开工作台。</p></div></div>;
+function ExitScreen({ name }: { name: string }) {
+  return <div className="exit-screen" role="status"><div className="exit-card"><CheckCircle size={32} weight="fill" /><strong>数据已保存，{name}已安全退出</strong><p>现在可以关闭这个页面。下次双击启动图标，会重新启动并打开工作台。</p></div></div>;
 }
 
 function SaveIndicator({ status }: { status: "idle" | "saving" | "saved" | "error" }) {
@@ -219,7 +228,7 @@ function SearchModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       return result;
     }, {});
   }, [search.data]);
-  const moduleNames: Record<string, string> = { dashboard: "首页", today: "今日计划", media: "自媒体", development: "开发工作", consulting: "咨询工作", fitness: "健身计划", diet: "饮食计划", entertainment: "游戏娱乐" };
+  const moduleNames: Record<string, string> = { dashboard: "首页", today: "今日计划", school: "学校工作", development: "开发工作", consulting: "咨询工作", fitness: "健身计划", diet: "饮食计划", entertainment: "游戏娱乐" };
   return (
     <Modal open={open} title="搜索工作台" description="按模块查找标题、笔记和记录内容" onClose={onClose} wide>
       <div className="command-search glass-clear"><MagnifyingGlass size={20} /><input autoFocus aria-label="搜索关键词" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="输入关键词" /></div>
@@ -238,7 +247,7 @@ function QuickCreateModal({ open, onClose }: { open: boolean; onClose: () => voi
   const navigate = useNavigate();
   const options = [
     { label: "今日事项", detail: "安排今天要执行的事情", route: "/today?new=1", tone: "cyan", module: "today" },
-    { label: "内容灵感", detail: "记录一个自媒体选题", route: "/media?new=1", tone: "coral", module: "media" },
+    { label: "备课", detail: "记录一节课的备课任务", route: "/school?new=1", tone: "coral", module: "school" },
     { label: "开发工作项", detail: "添加功能、需求或 Bug", route: "/development?new=work-item", tone: "teal", module: "development" },
     { label: "咨询跟进", detail: "安排客户后续联系", route: "/consulting?new=followup", tone: "amber", module: "consulting" },
     { label: "训练记录", detail: "开始或安排一次训练", route: "/fitness?new=workout", tone: "sage", module: "fitness" },

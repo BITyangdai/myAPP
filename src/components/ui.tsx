@@ -119,6 +119,8 @@ export type FieldDefinition = {
   helper?: string;
   options?: Array<{ value: string; label: string }>;
   step?: string;
+  /** 相邻同组字段会被放进同一个分组框，用于长表单分段（如学校工作的三段式表单）。 */
+  group?: string;
 };
 
 export function EntityForm({
@@ -135,6 +137,13 @@ export function EntityForm({
   onCancel: () => void;
 }) {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ defaultValues: initial });
+  const groups = fields.reduce<Array<{ label: string | null; fields: FieldDefinition[] }>>((result, field) => {
+    const label = field.group ?? null;
+    const last = result.at(-1);
+    if (last && last.label === label) last.fields.push(field);
+    else result.push({ label, fields: [field] });
+    return result;
+  }, []);
   const submit = handleSubmit(async (values) => {
     const normalized = Object.fromEntries(fields.map((field) => {
       const value = values[field.name];
@@ -144,10 +153,7 @@ export function EntityForm({
     }));
     await onSubmit(normalized);
   });
-  return (
-    <form className="entity-form" onSubmit={submit}>
-      <div className="form-grid">
-        {fields.map((field) => {
+  const renderField = (field: FieldDefinition) => {
           const invalid = Boolean(errors[field.name]);
           return (
           <label className={classNames("form-field", field.type === "textarea" && "form-field-wide")} key={field.name}>
@@ -168,8 +174,17 @@ export function EntityForm({
             {invalid ? <small className="field-error"><WarningCircle size={12} weight="fill" aria-hidden />{String(errors[field.name]?.message)}</small> : null}
           </label>
           );
-        })}
-      </div>
+  };
+  return (
+    <form className="entity-form" onSubmit={submit}>
+      {groups.map((group) => group.label ? (
+        <fieldset className="form-group" key={group.label}>
+          <legend>{group.label}</legend>
+          <div className="form-grid">{group.fields.map(renderField)}</div>
+        </fieldset>
+      ) : (
+        <div className="form-grid" key={group.fields[0].name}>{group.fields.map(renderField)}</div>
+      ))}
       <footer className="modal-actions">
         <Button type="button" variant="ghost" onClick={onCancel}>取消</Button>
         <Button type="submit" loading={isSubmitting}>{submitLabel}</Button>

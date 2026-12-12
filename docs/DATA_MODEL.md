@@ -1,13 +1,14 @@
 # 数据模型说明
 
-主数据库由 `database/migrations/001_initial.sql` 创建。所有业务主键使用 UUID；业务集合都有创建、更新时间和软删除字段。外键启用，父记录永久删除时按模型定义级联或置空。
+主数据库由 `database/migrations/` 下的增量迁移创建（`001_initial.sql` 建库，`002`、`003_school_lessons.sql` 递增）。所有业务主键使用 UUID；业务集合都有创建、更新时间和软删除字段。外键启用，父记录永久删除时按模型定义级联或置空。
 
 ## 核心集合
 
 | 领域 | 表 | 作用 |
 | --- | --- | --- |
 | 首页与计划 | `quick_memos`、`daily_reviews`、`plan_items` | 快速备忘、当日复盘、日期和时间安排；计划项可引用业务来源 |
-| 自媒体 | `media_contents` | 灵感到发布的五阶段流程、素材位置、发布链接和表现数据 |
+| 学校工作 | `school_lessons` | 备课到复盘五阶段、教案要素（目标/重难点/过程/板书/作业）、上课记录与反思；按年级班级与单元组织 |
+| 历史自媒体 | `media_contents` | 旧「自媒体」数据，原样保留、可读可删，但已退出导航与全局搜索 |
 | 开发 | `dev_projects`、`dev_milestones`、`dev_work_items`、`dev_logs` | 项目、里程碑、类型化工作项和连续开发日志 |
 | 咨询 | `clients`、`consulting_projects`、`consulting_interactions`、`consulting_deliverables`、`consulting_followups`、`consulting_time_entries` | 客户、项目、沟通、交付、跟进、时长和费用 |
 | 健身 | `workout_templates`、`workout_template_exercises`、`workouts`、`workout_exercises`、`workout_sets`、`body_metrics` | 训练部位、模板与实际训练快照、逐组数据和身体指标 |
@@ -17,7 +18,7 @@
 
 ## 首页、计划和来源记录
 
-`plan_items` 只保存执行安排。`source_module`、`source_entity_type`、`source_entity_id` 指向业务记录；接口读取状态和首页时实时解析来源标题，因此修改业务标题不会生成重复记录或保留过期标题。当前支持的来源包括自媒体内容、开发工作项、咨询交付/跟进、训练、餐食和娱乐项目。
+`plan_items` 只保存执行安排。`source_module`、`source_entity_type`、`source_entity_id` 指向业务记录；接口读取状态和首页时实时解析来源标题，因此修改业务标题不会生成重复记录或保留过期标题。当前支持的来源包括学校工作（`school_lesson`）、开发工作项、咨询交付/跟进、训练、餐食和娱乐项目；历史自媒体内容（`media_content`）仍可解析来源标题。
 
 首页不保存摘要副本。`server/dashboard.ts` 每次从今日计划和业务集合生成时间线、待安排、关注项和模块摘要。
 

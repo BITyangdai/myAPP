@@ -25,7 +25,7 @@ describe("specialized work modules", () => {
   });
 
   it("keeps development projects, milestones, typed work items and logs as distinct records", async () => {
-    const project = await create("devProjects", { name: "木子工作台", description: "个人本地管理 App", status: "active", local_path: "/tmp/muzi" });
+    const project = await create("devProjects", { name: "个人工作台", description: "个人本地管理 App", status: "active", local_path: "/tmp/muzi" });
     const milestone = await create("devMilestones", { project_id: project.id, name: "第一版", target_date: "2026-09-01", status: "open" });
     const bug = await create("devWorkItems", { project_id: project.id, milestone_id: milestone.id, title: "修复备份恢复边界", item_type: "bug", priority: "high", status: "todo", description: "损坏文件不得覆盖当前数据" });
     await create("devLogs", { project_id: project.id, log_date: "2026-08-02", content: "完成数据库迁移和备份切片。" });
@@ -51,5 +51,62 @@ describe("specialized work modules", () => {
     expect(dashboard.attention.map((item: any) => item.name || item.content)).toEqual(expect.arrayContaining(["策略方案", "确认方案反馈"]));
     const state = (await app.inject({ method: "GET", url: "/api/state" })).json().data;
     expect(state.consultingTimeEntries[0]).toMatchObject({ minutes: 95, fee_cents: 180000, settled: 0 });
+  });
+
+  it("keeps school lessons as their own records and leaves legacy media content untouched", async () => {
+    const lesson = await create("schoolLessons", {
+      title: "Unit 2 Reading: Travelling Around",
+      grade: "高一",
+      class_name: "3 班",
+      textbook: "人教版必修一",
+      unit: "Unit 2 Travelling Around",
+      lesson_type: "阅读",
+      lesson_hours: 2,
+      stage: "backlog",
+      planned_date: "2026-09-08",
+    });
+    expect(lesson).toMatchObject({ stage: "backlog", lesson_hours: 2, planned_date: "2026-09-08", grade: "高一" });
+
+    const prepared = await app.inject({
+      method: "PATCH",
+      url: `/api/collections/schoolLessons/${lesson.id}`,
+      payload: { stage: "ready", objectives: "读懂旅行计划文本", key_points: "现在进行时表将来", reflection: "" },
+    });
+    expect(prepared.json().data).toMatchObject({ stage: "ready", objectives: "读懂旅行计划文本", key_points: "现在进行时表将来" });
+
+    const taught = await app.inject({
+      method: "PATCH",
+      url: `/api/collections/schoolLessons/${lesson.id}`,
+      payload: { stage: "taught", taught_date: "2026-09-09", class_notes: "2 人请假", attendance: "45/47" },
+    });
+    expect(taught.json().data).toMatchObject({ stage: "taught", taught_date: "2026-09-09", attendance: "45/47" });
+
+    // 旧「自媒体」集合必须继续可写可读：P2 不迁移、不清空旧数据。
+    const legacy = await create("mediaContents", { title: "旧自媒体记录", stage: "idea" });
+
+    const state = (await app.inject({ method: "GET", url: "/api/state" })).json().data;
+    expect(state.schoolLessons).toHaveLength(1);
+    expect(state.schoolLessons[0].title).toBe("Unit 2 Reading: Travelling Around");
+    expect(state.mediaContents).toHaveLength(1);
+    expect(state.mediaContents[0].id).toBe(legacy.id);
+
+    // 回收站链路：删除 -> 出现在回收站 -> 恢复 -> 回到列表
+    await app.inject({ method: "DELETE", url: `/api/collections/schoolLessons/${lesson.id}` });
+    const trash = (await app.inject({ method: "GET", url: "/api/trash" })).json().data;
+    expect(trash.some((entry: any) => entry.collection === "schoolLessons" && entry.entity_id === lesson.id)).toBe(true);
+    expect((await app.inject({ method: "GET", url: "/api/state" })).json().data.schoolLessons).toHaveLength(0);
+
+    await app.inject({ method: "POST", url: `/api/collections/schoolLessons/${lesson.id}/restore` });
+    const restored = (await app.inject({ method: "GET", url: "/api/state" })).json().data.schoolLessons;
+    expect(restored).toHaveLength(1);
+    expect(restored[0].id).toBe(lesson.id);
+
+    // 搜索必须能命中教学字段，且分组模块为 school
+    const search = (await app.inject({ method: "GET", url: "/api/search?q=Travelling" })).json().data;
+    expect(search.some((item: any) => item.collection === "schoolLessons" && item.module === "school")).toBe(true);
+
+    // 迁移已应用
+    const health = (await app.inject({ method: "GET", url: "/api/health" })).json().data;
+    expect(health.schemaVersion).toBe("003_school_lessons.sql");
   });
 });
